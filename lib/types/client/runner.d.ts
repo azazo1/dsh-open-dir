@@ -16,5 +16,5 @@ import { type Delivery, type Log, type OpenResult, type Target } from '../shared
 export declare const inject: string[];
 /** 通过宿主 API 复用工作区, 并检测 openWorkspace 被其他导航取消的情况. */
 export declare function navigate(ctx: NavigationServices, delivery: Delivery, signal: AbortSignal): Promise<OpenResult>;
-/** 长轮询只通过同源认证接口, Desktop 的 dsh-app 协议由宿主转发. */
+/** 一次完成一条请求后再领取下一条, 避免同一窗口的导航相互取消. */
 export declare function runClient(ctx: NavigationServices, target: Target, signal: AbortSignal, log: Log, send?: typeof fetch): Promise<void>;

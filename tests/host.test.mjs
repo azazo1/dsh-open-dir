@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Context, Service } from '@deepseek-ai/cordis'
-import { HostConnectionService } from '@deepseek-ai/dsh-client-connection'
+import { apply as applyConnection } from '@deepseek-ai/dsh-client-connection'
 import * as plugin from '../lib/index.js'
 import { join } from 'node:path'
 import { spawn } from 'node:child_process'
@@ -19,7 +19,7 @@ test('真实 Cordis 挂载 Host 和 Client 产物, CLI 等待导航后退出, �
   const opened = deferred()
   const allowOpen = deferred()
   const connectionFiber = ctx.plugin(serviceCtx => {
-    new HostConnectionService(serviceCtx, [], {})
+    applyConnection(serviceCtx)
     new class extends Service {
       constructor() { super(serviceCtx, 'workspaces') }
       async create({ path }) { return { workspaceId: 'composed-workspace', path } }
@@ -36,7 +36,7 @@ test('真实 Cordis 挂载 Host 和 Client 产物, CLI 等待导航后退出, �
   t.after(() => fiber.dispose())
   const connection = ctx.get('connection')
   const carrier = connection.createSharedFetchHandler('/api')
-  const send = (path, options) => carrier.fetch(new Request(new URL(path, 'http://host'), options))
+  const send = (path, options) => carrier.fetch(new Request(new URL(path, 'http://host'), options), connection.browserPeer)
   let registration
   runInNewContext(await readFile('lib/client.js', 'utf8'), {
     window: { __ModuleLoader__: { load(entry) { registration = entry } } },

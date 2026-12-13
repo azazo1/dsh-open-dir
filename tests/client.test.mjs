@@ -49,6 +49,25 @@ test('导航取消, 工作区创建失败和请求过期都不能报告成功', 
   assert.equal((await navigate(context, delivery(), new AbortController().signal)).ok, false)
 })
 
+test('Desktop 不处理 Web 请求, 卸载后不继续已领取的导航', async () => {
+  const lifetime = new AbortController()
+  let created = 0
+  let opened = 0
+  const context = {
+    workspaces: { async create({ path }) { created++; lifetime.abort(); return { workspaceId: 'one', path } } },
+    uiWorkspace: { async openWorkspace() { opened++ } },
+  }
+  let claims = 0
+  const send = async () => {
+    claims++
+    return Response.json({ ...delivery(), target: claims === 1 ? 'web' : 'desktop' })
+  }
+  await runClient(context, 'desktop', lifetime.signal, log, send)
+  assert.equal(claims, 2)
+  assert.equal(created, 1)
+  assert.equal(opened, 0)
+})
+
 test('Client 产物以正确 ID 注册并声明真实服务依赖', async () => {
   let registration
   runInNewContext(await readFile('lib/client.js', 'utf8'), { window: { __ModuleLoader__: { load(value) { registration = value } } } })
